@@ -180,11 +180,12 @@
                     <strong th:text="${comment.username}">Usuario</strong>
                     <p th:text="${comment.content}">Comentario</p>
 
-                    <div class="comment-menu" th:if="${comment.username == currentUsername}">
+                    <div class="comment-menu" th:if="${isAdmin or comment.username == currentUsername}">
                         <details>
                             <summary aria-label="Opciones del comentario">⋮</summary>
                             <div class="comment-menu-options">
-                                <form th:action="@{/event-info/{id}/comments/{commentId}/edit(id=${event.id},commentId=${comment.id})}"
+                                <form th:if="${comment.username == currentUsername}"
+                                      th:action="@{/event-info/{id}/comments/{commentId}/edit(id=${event.id},commentId=${comment.id})}"
                                       method="post">
                                     <label for="edit-comment" th:for="'edit-comment-' + ${comment.id}">Editar comentario</label>
                                     <textarea id="edit-comment"
