@@ -16,8 +16,10 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Component
 public class BackendApiClient {
@@ -74,11 +76,11 @@ public class BackendApiClient {
                 });
     }
 
-        public List<EventView> searchEvents(Map<String, String> filters) {
+    public List<EventView> searchEvents(Map<String, String> filters) {
         return restClient.get()
                 .uri(uriBuilder -> {
                     uriBuilder.path("/api/events/search");
-                    Map<String, String> variables = new java.util.HashMap<>();
+                    Map<String, String> variables = new HashMap<>();
                     filters.forEach((name, value) -> {
                         if (value != null && !value.isBlank()) {
                             uriBuilder.queryParam(name, "{" + name + "}");
@@ -95,7 +97,7 @@ public class BackendApiClient {
     public List<EventView> getPrivateEvents(String token) {
         return restClient.get()
                 .uri("/api/private/events")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {
                 });
@@ -104,7 +106,7 @@ public class BackendApiClient {
     public List<EventView> getMyEvents(String token) {
         return restClient.get()
                 .uri("/api/private/events/mine")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {
                 });
@@ -113,7 +115,7 @@ public class BackendApiClient {
     public EventView createEvent(Map<String, Object> event, String token) {
         return restClient.post()
                 .uri("/api/private/events")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(event)
                 .retrieve()
@@ -123,7 +125,7 @@ public class BackendApiClient {
     public EventView getEventById(Long id, String token) {
         return restClient.get()
                 .uri("/api/private/events/{id}", id)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(EventView.class);
     }
@@ -131,7 +133,7 @@ public class BackendApiClient {
     public List<CommentView> getComments(Long eventId, String token) {
         return restClient.get()
                 .uri("/api/private/events/{eventId}/comments", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {
                 });
@@ -143,7 +145,7 @@ public class BackendApiClient {
             String token) {
         return restClient.post()
                 .uri("/api/private/events/{eventId}/comments", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("content", content))
                 .retrieve()
@@ -159,7 +161,7 @@ public class BackendApiClient {
                 .uri("/api/private/events/{eventId}/comments/{commentId}",
                         eventId,
                         commentId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("content", content))
                 .retrieve()
@@ -174,7 +176,7 @@ public class BackendApiClient {
                 .uri("/api/private/events/{eventId}/comments/{commentId}",
                         eventId,
                         commentId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -182,7 +184,7 @@ public class BackendApiClient {
     public List<MediaView> getMedia(Long eventId, String token) {
         return restClient.get()
                 .uri("/api/private/events/{eventId}/media", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {
                 });
@@ -195,7 +197,7 @@ public class BackendApiClient {
             String token) {
         return restClient.post()
                 .uri("/api/private/events/{eventId}/media", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("type", type, "url", url))
                 .retrieve()
@@ -210,7 +212,7 @@ public class BackendApiClient {
                 .uri("/api/private/events/{eventId}/media/{mediaId}",
                         eventId,
                         mediaId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -218,7 +220,7 @@ public class BackendApiClient {
     public RatingView getRating(Long eventId, String token) {
         return restClient.get()
                 .uri("/api/private/events/{eventId}/rating", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(RatingView.class);
     }
@@ -229,7 +231,7 @@ public class BackendApiClient {
             String token) {
         return restClient.put()
                 .uri("/api/private/events/{eventId}/rating", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("score", score))
                 .retrieve()
@@ -239,8 +241,12 @@ public class BackendApiClient {
     public RatingView deleteRating(Long eventId, String token) {
         return restClient.delete()
                 .uri("/api/private/events/{eventId}/rating", eventId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .headers(bearer(token))
                 .retrieve()
                 .body(RatingView.class);
+    }
+
+    private static Consumer<HttpHeaders> bearer(String token) {
+        return headers -> headers.setBearerAuth(token);
     }
 }
