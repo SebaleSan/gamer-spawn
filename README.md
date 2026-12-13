@@ -33,11 +33,12 @@ docker run -d --name gamerspawn -p 8080:8080 -e BACKEND_BASEURL=http://host.dock
 
 ## Usuarios de prueba
 
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `admin` | `admin` | Administrador |
-| `user1` | `user1` | Usuario |
-| `user2` | `user2` | Usuario |
+El backend crea los usuarios `admin` (administrador), `user1` y `user2` al
+iniciar. Sus contraseñas no están en el código: se definen con las variables
+`SEED_ADMIN_PASSWORD`, `SEED_USER1_PASSWORD` y `SEED_USER2_PASSWORD` del
+backend, como explica su
+[README](https://github.com/SebaleSan/gamer-spawn-backend#ejecutar-todo-con-docker-compose-recomendado).
+También se pueden crear cuentas nuevas desde la página de registro.
 
-El backend crea estos usuarios al iniciar. También se pueden crear cuentas
-nuevas desde la página de registro.
+El administrador puede eliminar cualquier comentario o contenido multimedia
+para moderar publicaciones ofensivas. Solo el autor puede editar su comentario.
