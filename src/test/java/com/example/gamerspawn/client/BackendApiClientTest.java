@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.gamerspawn.model.CommentView;
 import com.example.gamerspawn.model.EventView;
+import com.example.gamerspawn.model.MediaView;
 import com.example.gamerspawn.model.RatingView;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -263,6 +264,68 @@ class BackendApiClientTest {
         assertThat(receivedRequest.body()).isEqualTo("{\"score\":5}");
         assertThat(rating.getAverageScore()).isEqualTo(4.5);
         assertThat(rating.getMyScore()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("Should return the photos and videos of an event")
+    void shouldReturnThePhotosAndVideosOfAnEvent() {
+        respond("/api/private/events/1/media", 200,
+                "[{\"id\":5,\"type\":\"VIDEO\",\"url\":\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\","
+                        + "\"username\":\"user1\",\"createdAt\":\"2026-12-01T10:00:00\"}]");
+
+        List<MediaView> media = backendApiClient.getMedia(1L, TOKEN);
+
+        assertThat(media).singleElement().satisfies(item -> {
+            assertThat(item.getType()).isEqualTo("VIDEO");
+            assertThat(item.getUsername()).isEqualTo("user1");
+        });
+        assertThat(receivedRequest.authorization()).isEqualTo("Bearer " + TOKEN);
+    }
+
+    @Test
+    @DisplayName("Should send the media type and url when adding media")
+    void shouldSendTheMediaTypeAndUrlWhenAddingMedia() {
+        respond("/api/private/events/1/media", 201, "{\"id\":6,\"type\":\"PHOTO\",\"url\":\"https://example.com/a.jpg\"}");
+
+        MediaView media = backendApiClient.addMedia(1L, "PHOTO", "https://example.com/a.jpg", TOKEN);
+
+        assertThat(media.getId()).isEqualTo(6L);
+        assertThat(receivedRequest.method()).isEqualTo("POST");
+        assertThat(receivedRequest.body()).contains("\"type\":\"PHOTO\"", "\"url\":\"https://example.com/a.jpg\"");
+    }
+
+    @Test
+    @DisplayName("Should use DELETE when removing media")
+    void shouldUseDeleteWhenRemovingMedia() {
+        respond("/api/private/events/1/media/6", 204, "");
+
+        backendApiClient.deleteMedia(1L, 6L, TOKEN);
+
+        assertThat(receivedRequest.method()).isEqualTo("DELETE");
+        assertThat(receivedRequest.authorization()).isEqualTo("Bearer " + TOKEN);
+    }
+
+    @Test
+    @DisplayName("Should return the rating summary of an event")
+    void shouldReturnTheRatingSummaryOfAnEvent() {
+        respond("/api/private/events/1/rating", 200, "{\"averageScore\":3.5,\"totalRatings\":4,\"myScore\":null}");
+
+        RatingView rating = backendApiClient.getRating(1L, TOKEN);
+
+        assertThat(rating.getAverageScore()).isEqualTo(3.5);
+        assertThat(rating.getTotalRatings()).isEqualTo(4L);
+        assertThat(rating.getMyScore()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should use DELETE when removing a rating and return the new average")
+    void shouldUseDeleteWhenRemovingARatingAndReturnTheNewAverage() {
+        respond("/api/private/events/1/rating", 200, "{\"averageScore\":3.0,\"totalRatings\":3,\"myScore\":null}");
+
+        RatingView rating = backendApiClient.deleteRating(1L, TOKEN);
+
+        assertThat(receivedRequest.method()).isEqualTo("DELETE");
+        assertThat(rating.getTotalRatings()).isEqualTo(3L);
     }
 
     private void respond(String path, int status, String body) {
