@@ -2,6 +2,7 @@ package com.example.gamerspawn.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -24,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 class EventCommentControllerTest {
 
     private static final Long EVENT_ID = 1L;
+    private static final Long COMMENT_ID = 10L;
 
     @Mock
     private BackendApiClient backendApiClient;
@@ -76,5 +78,59 @@ class EventCommentControllerTest {
 
         verifyNoInteractions(backendApiClient);
         assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP).containsKey("feedbackError");
+    }
+
+    @Test
+    @DisplayName("Should update the comment and show a success message")
+    void shouldUpdateTheCommentAndShowASuccessMessage() {
+        when(tokenStore.requireToken(session)).thenReturn("valid-token");
+
+        String view = eventCommentController.updateComment(EVENT_ID, COMMENT_ID, "Edited", session, redirectAttributes);
+
+        verify(backendApiClient).updateComment(EVENT_ID, COMMENT_ID, "Edited", "valid-token");
+        assertThat(view).isEqualTo("redirect:/event-info/{id}#comments");
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("feedbackMessage", "Comentario actualizado.");
+    }
+
+    @Test
+    @DisplayName("Should show an error when the backend refuses to update someone else's comment")
+    void shouldShowAnErrorWhenTheBackendRefusesToUpdateSomeoneElsesComment() {
+        when(tokenStore.requireToken(session)).thenReturn("valid-token");
+        when(backendApiClient.updateComment(EVENT_ID, COMMENT_ID, "Edited", "valid-token"))
+                .thenThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null));
+
+        eventCommentController.updateComment(EVENT_ID, COMMENT_ID, "Edited", session, redirectAttributes);
+
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("feedbackError", "No se pudo actualizar el comentario.")
+                .doesNotContainKey("feedbackMessage");
+    }
+
+    @Test
+    @DisplayName("Should delete the comment and show a success message")
+    void shouldDeleteTheCommentAndShowASuccessMessage() {
+        when(tokenStore.requireToken(session)).thenReturn("valid-token");
+
+        String view = eventCommentController.deleteComment(EVENT_ID, COMMENT_ID, session, redirectAttributes);
+
+        verify(backendApiClient).deleteComment(EVENT_ID, COMMENT_ID, "valid-token");
+        assertThat(view).isEqualTo("redirect:/event-info/{id}#comments");
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("feedbackMessage", "Comentario eliminado.");
+    }
+
+    @Test
+    @DisplayName("Should show an error when the backend refuses to delete the comment")
+    void shouldShowAnErrorWhenTheBackendRefusesToDeleteTheComment() {
+        when(tokenStore.requireToken(session)).thenReturn("valid-token");
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null))
+                .when(backendApiClient).deleteComment(EVENT_ID, COMMENT_ID, "valid-token");
+
+        eventCommentController.deleteComment(EVENT_ID, COMMENT_ID, session, redirectAttributes);
+
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("feedbackError", "No se pudo eliminar el comentario.")
+                .doesNotContainKey("feedbackMessage");
     }
 }
