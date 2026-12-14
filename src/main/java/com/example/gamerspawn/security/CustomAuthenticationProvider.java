@@ -45,6 +45,7 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
         }
 
         String token = backendApiClient.authenticate(username, credentials.toString());
+        Collection<SimpleGrantedAuthority> authorities = authoritiesFromToken(token);
         ServletRequestAttributes requestAttributes =
                 (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (requestAttributes == null) {
@@ -53,10 +54,7 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
         HttpServletRequest request = requestAttributes.getRequest();
         tokenStore.save(request.getSession(true), token);
-        return UsernamePasswordAuthenticationToken.authenticated(
-                username,
-                null,
-                authoritiesFromToken(token));
+        return UsernamePasswordAuthenticationToken.authenticated(username, null, authorities);
     }
 
     private Collection<SimpleGrantedAuthority> authoritiesFromToken(String token) {
