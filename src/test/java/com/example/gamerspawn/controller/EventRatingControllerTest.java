@@ -2,6 +2,7 @@ package com.example.gamerspawn.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,5 +65,28 @@ class EventRatingControllerTest {
         assertThat(view).isEqualTo("redirect:/event-info/{id}");
         assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
                 .containsEntry("ratingError", "No se pudo guardar la valoración.");
+    }
+
+    @Test
+    @DisplayName("Should delete rating and return to the event page without errors")
+    void shouldDeleteRatingAndReturnToTheEventPageWithoutErrors() {
+        String view = eventRatingController.deleteRating(EVENT_ID, session, redirectAttributes);
+
+        verify(backendApiClient).deleteRating(EVENT_ID, TOKEN);
+        assertThat(view).isEqualTo("redirect:/event-info/{id}");
+        assertThat(redirectAttributes.getFlashAttributes()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Should show an error message when there is no rating to delete")
+    void shouldShowAnErrorMessageWhenThereIsNoRatingToDelete() {
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null))
+                .when(backendApiClient).deleteRating(EVENT_ID, TOKEN);
+
+        String view = eventRatingController.deleteRating(EVENT_ID, session, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/event-info/{id}");
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("ratingError", "No se pudo eliminar la valoración.");
     }
 }

@@ -2,6 +2,7 @@ package com.example.gamerspawn.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -100,6 +101,17 @@ class CustomAuthenticationProviderTest {
 
         assertThatThrownBy(() -> authenticationProvider.authenticate(loginAttempt("admin", PASSWORD)))
                 .isInstanceOf(AuthenticationServiceException.class);
+    }
+
+    @Test
+    @DisplayName("Should not authenticate when the authentication has no username")
+    void shouldNotAuthenticateWhenTheAuthenticationHasNoUsername() {
+        Authentication withoutName = mock(Authentication.class);
+
+        Authentication result = authenticationProvider.authenticate(withoutName);
+
+        assertThat(result).isNull();
+        verifyNoInteractions(backendApiClient);
     }
 
     @Test

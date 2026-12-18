@@ -61,4 +61,24 @@ class HomeControllerTest {
         assertThat(model.getAttribute("events")).isSameAs(events);
         assertThat(model.containsAttribute("username")).isFalse();
     }
+
+    @Test
+    @DisplayName("Should show events without a username when there is no authentication")
+    void shouldShowEventsWithoutAUsernameWhenThereIsNoAuthentication() {
+        String view = homeController.home(null, model);
+
+        assertThat(view).isEqualTo("home");
+        assertThat(model.getAttribute("events")).isSameAs(events);
+        assertThat(model.containsAttribute("username")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should not show the username of an unauthenticated login attempt")
+    void shouldNotShowTheUsernameOfAnUnauthenticatedLoginAttempt() {
+        var attempt = UsernamePasswordAuthenticationToken.unauthenticated("user1", "wrong-password");
+
+        homeController.home(attempt, model);
+
+        assertThat(model.containsAttribute("username")).isFalse();
+    }
 }

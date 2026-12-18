@@ -81,4 +81,16 @@ class EventSearchControllerTest {
     private String search(String title, String city, String eventDate) {
         return eventSearchController.searchEvents(title, "", "", "", "", city, "", eventDate, model);
     }
+
+    @Test
+    @DisplayName("Should treat missing filters as empty values")
+    void shouldTreatMissingFiltersAsEmptyValues() {
+        when(backendApiClient.searchEvents(anyMap())).thenReturn(List.of());
+
+        eventSearchController.searchEvents(null, null, null, null, null, null, null, null, model);
+
+        verify(backendApiClient).searchEvents(sentFilters.capture());
+        assertThat(sentFilters.getValue()).hasSize(8).allSatisfy((key, value) -> assertThat(value).isEmpty());
+        assertThat(model.getAttribute("errorMessage")).isNull();
+    }
 }
