@@ -47,4 +47,12 @@ class WebSecurityConfigTest {
                 .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
                 .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")));
     }
+
+    @Test
+    @DisplayName("Should only allow images from the site and the allowed image hosts")
+    void shouldOnlyAllowImagesFromTheSiteAndTheAllowedImageHosts() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(header().string("Content-Security-Policy",
+                        containsString("img-src 'self' data: https://i.imgur.com https://images.unsplash.com;")));
+    }
 }

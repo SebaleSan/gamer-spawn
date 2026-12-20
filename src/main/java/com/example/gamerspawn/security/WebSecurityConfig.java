@@ -39,7 +39,7 @@ public class WebSecurityConfig {
                                 "script-src 'self'; " +
                                 "style-src 'self'; " +
                                 "style-src-attr 'unsafe-inline'; " +
-                                "img-src 'self' data: https:; " +
+                                "img-src 'self' data: https://i.imgur.com https://images.unsplash.com; " +
                                 "frame-src https://www.youtube-nocookie.com; " +
                                 "font-src 'self'; " +
                                 "object-src 'none'; " +
