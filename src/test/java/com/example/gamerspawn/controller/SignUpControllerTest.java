@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 @ExtendWith(MockitoExtension.class)
 class SignUpControllerTest {
@@ -64,5 +65,26 @@ class SignUpControllerTest {
 
         assertThat(view).isEqualTo("sign-up");
         assertThat((String) model.getAttribute("errorMessage")).startsWith("Revisa los datos");
+    }
+
+    @Test
+    @DisplayName("Should show the sign up form")
+    void shouldShowTheSignUpForm() {
+        assertThat(signUpController.signUp()).isEqualTo("sign-up");
+    }
+
+    @Test
+    @DisplayName("Should show a generic error and keep the form when the backend is unavailable")
+    void shouldShowAGenericErrorAndKeepTheFormWhenTheBackendIsUnavailable() {
+        doThrow(new ResourceAccessException("Backend down"))
+                .when(backendApiClient).register(USERNAME, EMAIL, PASSWORD);
+
+        String view = signUpController.register(USERNAME, EMAIL, PASSWORD, model);
+
+        assertThat(view).isEqualTo("sign-up");
+        assertThat(model.getAttribute("errorMessage"))
+                .isEqualTo("No se pudo completar el registro. Intenta nuevamente más tarde.");
+        assertThat(model.getAttribute("username")).isEqualTo(USERNAME);
+        assertThat(model.asMap()).doesNotContainValue(PASSWORD);
     }
 }

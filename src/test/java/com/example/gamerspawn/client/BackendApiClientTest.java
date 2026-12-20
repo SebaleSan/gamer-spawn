@@ -129,6 +129,15 @@ class BackendApiClientTest {
     }
 
     @Test
+    @DisplayName("Should not return token when the backend answers with a blank body")
+    void shouldNotReturnTokenWhenTheBackendAnswersWithABlankBody() {
+        respond("/login", 200, "   ");
+
+        assertThatThrownBy(() -> backendApiClient.authenticate("admin", "admin-password"))
+                .isInstanceOf(AuthenticationServiceException.class);
+    }
+
+    @Test
     @DisplayName("Should not return token when the backend is unreachable")
     void shouldNotReturnTokenWhenTheBackendIsUnreachable() throws IOException {
         BackendApiClient clientWithoutBackend = new BackendApiClient("http://localhost:" + freePort());

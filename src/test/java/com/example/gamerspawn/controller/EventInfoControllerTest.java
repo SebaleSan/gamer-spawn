@@ -115,4 +115,35 @@ class EventInfoControllerTest {
         return UsernamePasswordAuthenticationToken.authenticated(
                 username, null, List.of(new SimpleGrantedAuthority(role)));
     }
+
+    @Test
+    @DisplayName("Should list private events using the session token")
+    void shouldListPrivateEventsUsingTheSessionToken() {
+        List<EventView> events = List.of(new EventView());
+        when(backendApiClient.getPrivateEvents(TOKEN)).thenReturn(events);
+
+        String view = eventInfoController.eventInfo(session, model);
+
+        assertThat(view).isEqualTo("event-info");
+        assertThat(model.getAttribute("events")).isSameAs(events);
+    }
+
+    @Test
+    @DisplayName("Should still show the event and its comments when media cannot be loaded")
+    void shouldStillShowTheEventAndItsCommentsWhenMediaCannotBeLoaded() {
+        EventView event = new EventView();
+        List<CommentView> comments = List.of(new CommentView());
+        when(backendApiClient.getEventById(EVENT_ID, TOKEN)).thenReturn(event);
+        when(backendApiClient.getComments(EVENT_ID, TOKEN)).thenReturn(comments);
+        when(backendApiClient.getMedia(EVENT_ID, TOKEN)).thenThrow(new ResourceAccessException("Backend down"));
+
+        String view = eventInfoController.eventInfoById(EVENT_ID, session, userWithRole("user1", "ROLE_USER"), model);
+
+        assertThat(view).isEqualTo("event-info");
+        assertThat(model.getAttribute("event")).isSameAs(event);
+        assertThat(model.getAttribute("comments")).isSameAs(comments);
+        assertThat(model.getAttribute("mediaItems")).isEqualTo(List.of());
+        assertThat(model.getAttribute("mediaError")).isEqualTo("No se pudieron cargar las fotos y videos.");
+        assertThat(model.containsAttribute("feedbackError")).isFalse();
+    }
 }

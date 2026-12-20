@@ -2,6 +2,7 @@ package com.example.gamerspawn.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,6 +68,32 @@ class EventMediaControllerTest {
         assertThat(view).isEqualTo("redirect:/event-info/{id}#media");
         assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
                 .containsEntry("mediaError", "No se pudo agregar el contenido. Usa una URL https:// o un enlace de YouTube.")
+                .doesNotContainKey("mediaMessage");
+    }
+
+    @Test
+    @DisplayName("Should delete media and show a success message")
+    void shouldDeleteMediaAndShowASuccessMessage() {
+        String view = eventMediaController.deleteMedia(EVENT_ID, 7L, session, redirectAttributes);
+
+        verify(backendApiClient).deleteMedia(EVENT_ID, 7L, TOKEN);
+        assertThat(view).isEqualTo("redirect:/event-info/{id}#media");
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("mediaMessage", "Contenido eliminado.")
+                .doesNotContainKey("mediaError");
+    }
+
+    @Test
+    @DisplayName("Should show an error message when the backend refuses to delete the media")
+    void shouldShowAnErrorMessageWhenTheBackendRefusesToDeleteTheMedia() {
+        doThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null))
+                .when(backendApiClient).deleteMedia(EVENT_ID, 7L, TOKEN);
+
+        String view = eventMediaController.deleteMedia(EVENT_ID, 7L, session, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/event-info/{id}#media");
+        assertThat(redirectAttributes.getFlashAttributes()).asInstanceOf(MAP)
+                .containsEntry("mediaError", "No se pudo eliminar el contenido.")
                 .doesNotContainKey("mediaMessage");
     }
 }
